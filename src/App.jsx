@@ -722,6 +722,11 @@ export default function App() {
       let data = {};
       try {
         data = JSON.parse(rawText);
+        if (data.error) {
+          setAiTestText(data.error);
+          throw new Error(data.error);
+        }
+  
       } catch {
         const preview = rawText
           .replace(/<[^>]*>/g, ' ')
