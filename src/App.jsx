@@ -684,26 +684,15 @@ export default function App() {
     );
   };
 
-  const askLiveAI = async (userPrompt) => {
-    const baseStyle =
-      'Ты — самый милый, преданный лучший друг и главный фанат пользователя! Говори невероятно тепло, с юмором, нежностью и восторгом. Смешивай крутые слова (легенда, машина, чемпион) с очень милыми (котик, солнышко, золотце, звёздочка). Никогда не используй слово «товарищ».';
-    const genderRule =
-      settings.gender === 'female'
-        ? 'Пользователь женского пола. Обращайся в женском роде («ты сделала», «ты умничка», «богиня»).'
-        : 'Пользователь мужского пола. Обращайся в мужском роде («ты сделал», «ты красавчик»).';
-    const nameRule =
-      settings.userName && settings.userName.trim()
-        ? 'Имя пользователя: ' +
-          settings.userName.trim() +
-          '. Иногда обращайся по имени.'
-        : '';
+    const askLiveAI = async (userPrompt) => {
+    const baseStyle = 'Ты — самый милый, преданный лучший друг и главный фанат пользователя! Говори невероятно тепло, с юмором, нежностью и восторгом. Смешивай крутые слова (легенда, машина, чемпион) с очень милыми (котик, солнышко, золотце, звёздочка). Никогда не используй слово «товарищ».';
+    const genderRule = settings.gender === 'female'
+      ? 'Пользователь женского пола. Обращайся в женском роде («ты сделала», «ты умничка», «богиня»).'
+      : 'Пользователь мужского пола. Обращайся в мужском роде («ты сделал», «ты красавчик»).';
+    const nameRule = settings.userName && settings.userName.trim() ? 'Имя пользователя: ' + settings.userName.trim() + '. Иногда обращайся по имени.' : '';
     const usedToday = getDailyUsedPhrases();
-    const avoidRule =
-      usedToday.length > 0
-        ? ' Не повторяй эти фразы: ' + usedToday.join(' | ')
-        : '';
-    const fullSystem =
-      baseStyle + ' ' + genderRule + ' ' + nameRule + avoidRule;
+    const avoidRule = usedToday.length > 0 ? ' Не повторяй эти фразы: ' + usedToday.join(' | ') : '';
+    const fullSystem = baseStyle + ' ' + genderRule + ' ' + nameRule + avoidRule;
 
     const cleanKey = (settings.apiKey || '').replace(/[^\x21-\x7E]/g, '');
 
@@ -714,8 +703,8 @@ export default function App() {
         body: JSON.stringify({
           apiKey: cleanKey,
           systemPrompt: fullSystem,
-          userPrompt: userPrompt,
-        }),
+          userPrompt: userPrompt
+        })
       });
 
       const rawText = await res.text();
@@ -723,20 +712,15 @@ export default function App() {
       try {
         data = JSON.parse(rawText);
       } catch {
-        const preview = rawText
-          .replace(/<[^>]*>/g, ' ')
-          .trim()
-          .slice(0, 90);
-        setAiTestText(
-          'Ответ сервера (' + res.status + '): ' + (preview || 'пусто')
-        );
-        throw new Error('Not JSON');
+        const preview = rawText.replace(/<[^>]*>/g, ' ').trim().slice(0, 80);
+        const errHtml = 'Сервер ' + res.status + ': ' + (preview || 'не JSON');
+        setAiTestText(errHtml);
+        throw new Error(errHtml);
       }
 
-      if (!res.ok) {
-        const errMsg = data.error || 'Ошибка сервера ' + res.status;
-        setAiTestText(errMsg);
-        throw new Error(errMsg);
+      if (data.error) {
+        setAiTestText(data.error);
+        throw new Error(data.error);
       }
 
       if (data.reply) {
@@ -744,14 +728,16 @@ export default function App() {
         setAiTestText('Подключено (' + (data.model || 'OpenRouter') + ')');
         return data.reply;
       }
+
+      setAiTestText('Сервер не вернул текст ответа');
+      throw new Error('Сервер не вернул текст ответа');
     } catch (err) {
       const msg = err && err.message ? err.message : 'Нет связи с сервером';
       setAiTestText(msg);
       throw err;
     }
-
-    throw new Error('Empty AI response');
   };
+
 
   const generateLiveGuidance = async () => {
     setIsGeneratingGuidance(true);
