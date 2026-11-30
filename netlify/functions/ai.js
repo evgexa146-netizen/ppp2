@@ -82,7 +82,7 @@ export async function handler(event) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ error: 'Таймаут или сеть: ' + (fetchErr.message || 'ошибка') })
       };
-    }
+    }//
   } catch (err) {
     return {
       statusCode: 200,
