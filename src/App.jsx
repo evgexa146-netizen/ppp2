@@ -843,8 +843,10 @@ export default function App() {
           isLoading: false,
         });
       }
-    } catch {
+        } catch (err) {
       setAiStatus('offline');
+      setAiTestText(err && err.message ? err.message : 'Нет ответа от сервера');
+
       const isF = settings.gender === 'female';
       const who =
         settings.userName && settings.userName.trim()
@@ -2548,16 +2550,24 @@ export default function App() {
                   placeholder="Вставьте ключ sk-or-v1-..."
                   className="flex-1 bg-[#0D0E14] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
                 />
-                <button
+                                <button
                   type="button"
                   onClick={async () => {
-                    setAiTestText('Стучусь в OpenRouter...');
-                    await generateLiveGuidance();
+                    setAiTestText('Проверяю связь...');
+                    try {
+                      const reply = await askLiveAI('Ответь одним словом: Привет!');
+                      setAiStatus('online');
+                      setAiTestText('Успех! Ответ: ' + reply);
+                    } catch (e) {
+                      setAiStatus('offline');
+                      setAiTestText('Ошибка: ' + (e && e.message ? e.message : 'сбой запроса'));
+                    }
                   }}
                   className="px-3 py-2 rounded-xl bg-purple-500/25 text-purple-200 text-xs font-semibold"
                 >
                   Тест
                 </button>
+
               </div>
               {aiTestText && (
                 <p className="text-[11px] text-zinc-400">{aiTestText}</p>
