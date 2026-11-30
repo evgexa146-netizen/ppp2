@@ -17,14 +17,14 @@ export async function handler(event) {
 
     if (!cleanKey) {
       return {
-        statusCode: 400,
+        statusCode: 200,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ error: 'Вставь ключ sk-or-v1-... в поле выше' })
+        body: JSON.stringify({ error: 'Ключ не передан. Вставь sk-or-v1-... в Настройках' })
       };
     }
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 7500);
+    const timer = setTimeout(() => controller.abort(), 8000);
 
     try {
       const res = await fetch('https://openrouter.ai', {
@@ -39,8 +39,8 @@ export async function handler(event) {
         body: JSON.stringify({
           model: 'openrouter/free',
           messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt }
+            { role: 'system', content: systemPrompt || 'Ты весёлый друг.' },
+            { role: 'user', content: userPrompt || 'Привет!' }
           ],
           temperature: 0.9
         })
@@ -62,32 +62,24 @@ export async function handler(event) {
         ? data.choices.at(0).message.content.trim()
         : '';
 
-      if (reply) {
-        return {
-          statusCode: 200,
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ reply, model: data.model || 'openrouter/free' })
-        };
-      }
-
       return {
         statusCode: 200,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ error: 'Пустой ответ от модели' })
+        body: JSON.stringify(reply ? { reply, model: data.model || 'openrouter/free' } : { error: 'Пустой ответ от модели' })
       };
     } catch (fetchErr) {
       clearTimeout(timer);
       return {
         statusCode: 200,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ error: 'Таймаут или сеть: ' + (fetchErr.message || 'ошибка') })
+        body: JSON.stringify({ error: 'Таймаут OpenRouter: ' + (fetchErr.message || 'попробуй ещё раз') })
       };
-    }//
+    }
   } catch (err) {
     return {
       statusCode: 200,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Ошибка функции: ' + (err.message || 'unknown') })
+      body: JSON.stringify({ error: 'Ошибка: ' + (err.message || 'unknown') })
     };
   }
 }
